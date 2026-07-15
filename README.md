@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Stellar City — Website
 
-## Getting Started
+A premium, cinematic website for The Stellar City: a proposed master-planned city concept
+for approximately 500,000 residents across 23,000 hectares in Orange County, California.
 
-First, run the development server:
+Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · Framer Motion · Supabase**.
+
+---
+
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The site runs immediately with built-in default content —
+Supabase is only needed for forms, the admin panel, and content editing.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Node.js 20+ is required. On this machine Node v24 was installed to
+> `~/.local/node-v24.18.0-darwin-arm64` and added to `~/.zshrc`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Full setup (backend + admin)
 
-## Learn More
+1. **Create a Supabase project** (free) at [supabase.com](https://supabase.com).
+2. **Run the schema**: open *SQL Editor → New query*, paste the contents of
+   [`supabase/schema.sql`](supabase/schema.sql), and run it. This creates the content,
+   updates, and form tables plus a public `media` storage bucket.
+3. **Configure environment**: copy `.env.example` to `.env.local` and fill in:
+   - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` — *Project Settings → API*
+   - `SUPABASE_SERVICE_ROLE_KEY` — same page (server-only; never commit it)
+   - `ADMIN_PASSWORD` — a long password of your choosing for `/admin`
+4. Restart `npm run dev`.
 
-To learn more about Next.js, take a look at the following resources:
+## The admin panel — `/admin`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Sign in with `ADMIN_PASSWORD`. From there you can:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Edit every piece of website text** (hero, vision, stats, copy for all sections)
+- **Edit founder details** and the verification note
+- **Edit leadership profiles** (add/remove/reorder members)
+- **Upload and replace images** (any image field has an Upload button → Supabase storage)
+- **Add the presentation video** — set *Source type* to `mp4`, `youtube`, or `vimeo` and paste
+  the URL (or upload an mp4 via the poster field's Upload button and paste its URL)
+- **Edit token details** — fields left empty show "To be announced"; buttons (LOBSTR,
+  Stellar Expert, Telegram, Whitepaper) stay hidden until their URL is set
+- **Edit the timeline**, legal pages, and social links
+- **Add project updates** (news posts with cover, summary, body, draft/published state)
+- **View contact messages, investor submissions, and newsletter subscribers**
+- **Export any submission table as CSV**
 
-## Deploy on Vercel
+Changes save to Supabase and appear on the site immediately (pages render dynamically).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Content honesty rules (already wired in)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Everything unconfirmed is labelled *proposed / conceptual / subject to approval*.
+- Founder and leadership bios are clearly marked editable placeholders — verify before publishing.
+- The token section publishes **no** prices, volumes, holders, or returns; empty fields stay empty.
+- Legal pages carry a visible "must be reviewed by qualified legal professionals" banner.
+
+## Project structure
+
+```
+app/                  Pages (App Router) + API routes
+  page.tsx            Homepage (all 15 sections)
+  updates/            Updates index + individual update pages
+  legal/[slug]/       Privacy, Terms, Risk, Digital Asset Disclaimer
+  admin/              Protected admin dashboard
+  api/                Form endpoints + admin CRUD (validation, honeypot, rate limiting)
+components/           One file per homepage section + ui/ primitives + admin/
+lib/
+  content.ts          ← ALL default website text lives here (typed, editable)
+  data.ts             Supabase fetch with graceful fallback to defaults
+  supabase.ts         Client helpers (site works without env vars)
+  admin-auth.ts       Signed-cookie admin sessions
+  rate-limit.ts       In-memory rate limiter
+supabase/schema.sql   Database schema + storage bucket
+```
+
+To change default text without Supabase, edit `lib/content.ts`.
+
+## Deployment (Vercel)
+
+1. Push the repo to GitHub.
+2. Import it at [vercel.com/new](https://vercel.com/new) (framework auto-detected).
+3. Add the same environment variables from `.env.local` in *Project → Settings →
+   Environment Variables*.
+4. Deploy. Any host that runs Next.js 16 (Netlify, Railway, a Node server via
+   `npm run build && npm start`) works the same way.
+
+Note: rate limiting is in-memory per server instance — fine for a single deployment;
+use a shared store (e.g. Upstash) if you scale to many instances.
+
+## Accessibility & motion
+
+- Honors `prefers-reduced-motion` (animations collapse to simple fades).
+- Keyboard-navigable: visible focus rings, labelled inputs, ARIA on the video modal and menus.
+- Responsive from 375 px phones to wide desktops.
